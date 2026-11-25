@@ -48,7 +48,7 @@ def add_item(scope, item, item_id, path):
 
         value["item_id"] = item_id
         value["ocid"] = ocid
-        value["abs_amount"] = int(usd_amount)
+        value["abs_amount"] = usd_amount
         scope["values"].append(value)
 
     return scope

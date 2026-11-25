@@ -1,3 +1,5 @@
+import orjson
+
 from dataset.distribution import value
 
 contracts_value = value.ModuleType("contracts.value")
@@ -638,3 +640,21 @@ def test_ok():
         },
         "sum": 100,
     }
+
+
+def test_amount_exceeds_64_bits():
+    huge = {
+        "ocid": "1",
+        "date": "2019-01-10T22:00:00+01:00",
+        "contracts": [{"value": {"amount": 1e20, "currency": "USD"}}],
+    }
+
+    scope = {}
+    scope = contracts_value.add_item(scope, huge, 1)
+    for i in range(2, 101):
+        scope = contracts_value.add_item(scope, second, i)
+
+    result = contracts_value.get_result(scope)
+
+    assert result["meta"]["sums"]["0_1"] == 1e20
+    orjson.dumps(result["meta"])
