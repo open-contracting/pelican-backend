@@ -5,6 +5,7 @@ import os
 import re
 
 import sentry_sdk
+from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 # Basic configuration
 
@@ -143,4 +144,6 @@ if "SENTRY_DSN" in os.environ:
         dsn=os.getenv("SENTRY_DSN"),
         traces_sample_rate=1.0,
         before_breadcrumb=before_breadcrumb,
+        # The fixer.io access key is a local variable, which Sentry includes in stack traces.
+        event_scrubber=EventScrubber(denylist=[*DEFAULT_DENYLIST, "access_key"]),
     )
