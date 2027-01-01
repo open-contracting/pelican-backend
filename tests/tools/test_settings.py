@@ -1,16 +1,28 @@
+from unittest.mock import patch
+
 import pytest
 
-from pelican.util.settings import before_breadcrumb
+from pelican.util import settings
 
 
 @pytest.mark.parametrize(
-    ("crumb", "expected"),
+    ("key", "event", "expected"),
     [
-        ({"message": "text"}, {"message": "text"}),
-        ({"data": {"http.query": ""}}, {"data": {"http.query": ""}}),
-        ({"data": {"http.query": "access_key=abc"}}, {"data": {"http.query": "access_key=[Filtered]"}}),
-        ({"data": {"http.query": "access_key=abc&b=c"}}, {"data": {"http.query": "access_key=[Filtered]&b=c"}}),
+        (None, {"message": "text"}, {"message": "text"}),
+        ("", {"message": "text"}, {"message": "text"}),
+        ("abc", {"message": "text"}, {"message": "text"}),
+        (
+            "abc",
+            {"breadcrumbs": {"values": [{"data": {"http.query": "access_key=abc&base=EUR"}}]}},
+            {"breadcrumbs": {"values": [{"data": {"http.query": "access_key=[Filtered]&base=EUR"}}]}},
+        ),
+        (
+            "abc",
+            {"exception": {"values": [{"stacktrace": {"frames": [{"vars": {"url": "'/?access_key=abc'"}}]}}]}},
+            {"exception": {"values": [{"stacktrace": {"frames": [{"vars": {"url": "'/?access_key=[Filtered]'"}}]}}]}},
+        ),
     ],
 )
-def test_before_breadcrumb(crumb, expected):
-    assert before_breadcrumb(crumb, {}) == expected
+def test_before_send(key, event, expected):
+    with patch.object(settings, "FIXER_IO_API_KEY", key):
+        assert settings.before_send(event, {}) == expected
