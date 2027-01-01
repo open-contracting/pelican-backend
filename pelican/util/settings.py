@@ -2,6 +2,7 @@ import logging
 import logging.config
 import multiprocessing
 import os
+import re
 
 import sentry_sdk
 
@@ -128,8 +129,18 @@ RABBIT_URL = os.getenv("RABBIT_URL", "amqp://127.0.0.1")
 # The name of the RabbitMQ exchange. Follow the pattern `{project}_{service}_{environment}`.
 RABBIT_EXCHANGE_NAME = os.getenv("RABBIT_EXCHANGE_NAME", "pelican_development")
 
+
+def before_breadcrumb(crumb, _hint):
+    """Redact the fixer.io access key from the query strings of HTTP breadcrumbs."""
+    data = crumb.get("data") or {}
+    if query := data.get("http.query"):
+        data["http.query"] = re.sub(r"(?<=access_key=)[^&]+", "[Filtered]", query)
+    return crumb
+
+
 if "SENTRY_DSN" in os.environ:
     sentry_sdk.init(
         dsn=os.getenv("SENTRY_DSN"),
         traces_sample_rate=1.0,
+        before_breadcrumb=before_breadcrumb,
     )

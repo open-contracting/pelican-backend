@@ -46,7 +46,11 @@ def update_from_fixer_io() -> None:
             response.raise_for_status()
         except requests.RequestException as e:
             # The exception message can contain the URL, which contains the access key.
-            logger.error("Couldn't retrieve currency symbols: %s", type(e).__name__)  # noqa: TRY400
+            logger.error(  # noqa: TRY400
+                "Couldn't retrieve currency symbols: %s (status=%s)",
+                type(e).__name__,
+                getattr(e.response, "status_code", None),
+            )
             return
 
         data = response.json()
@@ -77,7 +81,12 @@ def update_from_fixer_io() -> None:
                 response.raise_for_status()
             except requests.RequestException as e:
                 # The exception message can contain the URL, which contains the access key.
-                logger.error("Couldn't retrieve currency rates: %s", type(e).__name__)  # noqa: TRY400
+                logger.error(  # noqa: TRY400
+                    "Couldn't retrieve currency rates on %s: %s (status=%s)",
+                    date_str,
+                    type(e).__name__,
+                    getattr(e.response, "status_code", None),
+                )
                 break
 
             try:
