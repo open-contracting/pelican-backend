@@ -1,11 +1,10 @@
+import json
 import logging
 import logging.config
 import multiprocessing
 import os
-import re
 
 import sentry_sdk
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 # Basic configuration
 
@@ -131,19 +130,16 @@ RABBIT_URL = os.getenv("RABBIT_URL", "amqp://127.0.0.1")
 RABBIT_EXCHANGE_NAME = os.getenv("RABBIT_EXCHANGE_NAME", "pelican_development")
 
 
-def before_breadcrumb(crumb, _hint):
-    """Redact the fixer.io access key from the query strings of HTTP breadcrumbs."""
-    data = crumb.get("data") or {}
-    if query := data.get("http.query"):
-        data["http.query"] = re.sub(r"(?<=access_key=)[^&]+", "[Filtered]", query)
-    return crumb
+def before_send(event, _hint):
+    """Redact the fixer.io access key."""
+    if FIXER_IO_API_KEY:
+        return json.loads(json.dumps(event).replace(FIXER_IO_API_KEY, "[Filtered]"))
+    return event
 
 
 if "SENTRY_DSN" in os.environ:
     sentry_sdk.init(
         dsn=os.getenv("SENTRY_DSN"),
         traces_sample_rate=1.0,
-        before_breadcrumb=before_breadcrumb,
-        # The fixer.io access key is a local variable, which Sentry includes in stack traces.
-        event_scrubber=EventScrubber(denylist=[*DEFAULT_DENYLIST, "access_key"]),
+        before_send=before_send,
     )
